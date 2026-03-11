@@ -26,10 +26,12 @@ from langchain_core.messages.ai import AIMessageChunk, AIMessage
 from langchain_core.messages.tool import ToolMessage
 from dotenv import load_dotenv
 from traceloop.sdk import Traceloop
+from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 
 # Initialize logging
 logger = setup_logging()
 
+HTTPXClientInstrumentor().instrument()
 load_dotenv()
 
 if os.environ.get("DYNATRACE_API_TOKEN"):
@@ -38,7 +40,8 @@ if os.environ.get("DYNATRACE_API_TOKEN"):
         app_name=os.environ.get("OTEL_SERVICE_NAME", "FinancialAgent"),
         api_endpoint=os.environ.get("DYNATRACE_EXPORTER_OTLP_ENDPOINT"),
         headers=headers,
-        disable_batch=True
+        disable_batch=True,
+        instruments={Instruments.OPENAI, Instruments.LANGCHAIN}
     )
 
 # Page configuration

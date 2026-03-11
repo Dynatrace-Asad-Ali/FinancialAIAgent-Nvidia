@@ -1,14 +1,15 @@
 """Base agent class with common functionality."""
 from abc import ABC, abstractmethod
-from typing import List
-from langgraph.prebuilt import create_react_agent
+from typing import Any, Dict, List, Optional
+# from langchain.agents import create_react_agent
+from langchain.agents import create_agent
 from langchain_core.tools import BaseTool
 from core.exceptions import AgentInitializationError
 from core.logging_config import setup_logging
 from config.settings import APIConfig
+from langchain_openai import ChatOpenAI
 
-
-from langchain_nvidia_ai_endpoints import ChatNVIDIA
+# from langchain_nvidia_ai_endpoints import ChatNVIDIA
 
 logger = setup_logging()
 
@@ -16,9 +17,10 @@ class BaseAgent(ABC):
     """Base class for all agents."""
 
     def __init__(self, apiConfig: APIConfig, name: str):
-      model = ChatNVIDIA(
-        model=apiConfig.nvidia_model_id,
-        nvidia_api_key=apiConfig.nvidia_api_key,
+      model = ChatOpenAI(
+       base_url="https://[IP_ADDRESS]/",
+        api_key="dummy-key",
+        model="meta/llama-3.3-70b-instruct",
       )
       self.model = model
       self.name = name
@@ -35,16 +37,16 @@ class BaseAgent(ABC):
         """Get prompt for this agent."""
         pass
 
-    def initialize(self) -> create_react_agent:
+    def initialize(self) -> create_agent:
         """Initialize the agent."""
         try:
             self._tools = self.get_tools()
             prompt = self.get_prompt()
 
-            self._agent = create_react_agent(
+            self._agent = create_agent(
                 model=self.model,
                 tools=self._tools,
-                prompt=prompt,
+                system_prompt=prompt,
                 name=self.name
             )
 
@@ -56,7 +58,7 @@ class BaseAgent(ABC):
             raise AgentInitializationError(f"Failed to initialize {self.name}: {str(e)}")
 
     @property
-    def agent(self) -> create_react_agent:
+    def agent(self) -> create_agent:
         """Get the initialized agent."""
         if self._agent is None:
             self._agent = self.initialize()

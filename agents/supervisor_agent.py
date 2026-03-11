@@ -1,17 +1,18 @@
-from langchain_nvidia_ai_endpoints import ChatNVIDIA
+from langchain_openai import ChatOpenAI
 from langgraph_supervisor import create_supervisor
-from langgraph.prebuilt import create_react_agent
-from config.settings import APIConfig
+from langchain.agents import create_agent
+from config.settings import APIConfig 
 
 
-def supervisor_agent(apiConfig:APIConfig,news_agent: create_react_agent, fundamental_agent:create_react_agent, technical_agent:create_react_agent) -> create_supervisor:
+def supervisor_agent(apiConfig:APIConfig,news_agent: create_agent, fundamental_agent:create_agent, technical_agent:create_agent) -> create_supervisor:
 
-  model = ChatNVIDIA(
-      model=apiConfig.nvidia_model_id,
-      nvidia_api_key=apiConfig.nvidia_api_key,
-  )
+    model = ChatOpenAI(
+       base_url="https://[IP_ADDRESS]/",
+        api_key="dummy-key",
+        model="meta/llama-3.3-70b-instruct",
+      )
 
-  supervisor = create_supervisor(
+    supervisor = create_supervisor(
       model=model,
       agents=[news_agent, fundamental_agent,technical_agent],
       prompt=(
@@ -25,8 +26,8 @@ def supervisor_agent(apiConfig:APIConfig,news_agent: create_react_agent, fundame
           # "Assign work to one agent at a time, do not call agents in parallel.\n"
           "Do not do any work yourself."
           "After you get the results, send the results to the users"
-      ),
-      add_handoff_back_messages=True,
-      output_mode="full_history",
-  )
-  return supervisor
+        ),
+        add_handoff_back_messages=True,
+        output_mode="full_history",
+    )
+    return supervisor
